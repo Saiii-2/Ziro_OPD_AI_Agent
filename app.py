@@ -1,3 +1,4 @@
+
 import json
 import os
 import streamlit as st
@@ -12,14 +13,18 @@ API_KEY = os.getenv("GEMINI_API_KEY")
 # 2. Initialize Gemini
 client = genai.Client(api_key=API_KEY) if API_KEY else None
 
-# 3. Page configuration
+# 3. Page configuration (must be before other Streamlit commands)
 st.set_page_config(
     page_title="OPD Triage AI Agent",
     page_icon="🏥",
     layout="wide"
 )
 
-# 4. Application heading
+# 4. Initialize token counter
+if "token_counter" not in st.session_state:
+    st.session_state.token_counter = 0
+
+# 5. Application heading
 st.title("🏥 OPD Triage and Specialist Allocation Agent")
 
 st.write("AI-powered patient registration and clinic management system.")
@@ -31,10 +36,12 @@ st.info(
 
 st.divider()
 
-# 5. Patient registration
+# 6. Patient registration
 st.header("Patient Registration")
 
 with st.form("patient_form"):
+
+    patient_name = st.text_input("Patient Name")
 
     st.subheader("Patient Details")
 
@@ -97,10 +104,13 @@ with st.form("patient_form"):
         use_container_width=True
     )
 
-# 6. Process registration
+# 7. Process registration
 if submitted:
 
-    if not symptoms.strip():
+    if not patient_name.strip():
+        st.error("Please enter the patient name.")
+
+    elif not symptoms.strip():
         st.error("Please enter symptoms.")
 
     elif not bp.strip():
@@ -112,6 +122,7 @@ if submitted:
     else:
 
         patient = {
+            "patient_name": patient_name.strip(),
             "age": age,
             "language": language,
             "symptoms": symptoms,
@@ -121,15 +132,18 @@ if submitted:
             "temperature": temperature,
             "additional_notes": notes
         }
+
         st.session_state["patient"] = patient
+
+        # Clear any previous appointment when a new patient is registered
+        st.session_state.pop("booking", None)
 
         st.success("Patient registered successfully!")
 
         st.subheader("Patient Information")
         st.json(patient)
 
-        
-        # 7. Gemini AI integration
+        # 8. Gemini AI integration
         st.subheader("Gemini AI Analysis")
 
         prompt = f"""
@@ -172,12 +186,10 @@ if submitted:
                     }
                 )
 
-            # Convert Gemini response into Python dictionary
             extracted_data = json.loads(response.text)
 
             st.success("Patient information extracted successfully!")
 
-            # Display extracted information
             st.subheader("1. Reported Complaints")
             st.write(extracted_data["reported_complaints"])
 
@@ -206,7 +218,6 @@ if submitted:
                 + str(extracted_data["needs_human_review"])
             )
 
-            # Display complete JSON output
             with st.expander("View Complete Extracted JSON"):
                 st.json(extracted_data)
 
@@ -234,7 +245,8 @@ if submitted:
                 st.caption(f"Error: {type(e).__name__}")
                 st.caption(error_message)
 
-# 8. Mock Specialist Directory
+
+# 9. Mock Specialist Directory
 
 st.divider()
 
@@ -268,7 +280,8 @@ st.dataframe(
     use_container_width=True
 )
 
-# 9. Clinician-Approved Department Selection
+
+# 10. Clinician-Approved Department Selection
 
 st.divider()
 
@@ -307,12 +320,16 @@ if st.button("Confirm Department Selection"):
         st.error("Clinician confirmation is required.")
 
     else:
+        st.session_state["reviewing_clinician"] = clinician_name.strip()
+        st.session_state["approved_department"] = department
+
         st.success("Department selection recorded!")
 
         st.write("Selected Department:", department)
         st.write("Reviewed By:", clinician_name)
 
-# 10. Specialist Availability Matching
+
+# 11. Specialist Availability Matching
 
 st.divider()
 
@@ -341,7 +358,7 @@ else:
     )
 
 
-# 11. Appointment Slot Booking
+# 12. Appointment Slot Booking
 
 st.divider()
 
@@ -372,11 +389,31 @@ if available_specialists:
 
     if st.button("Book Appointment"):
 
+        st.session_state.token_counter += 1
+
+        token_number = f"OPD-{st.session_state.token_counter:03d}"
+
+        st.session_state["booking"] = {
+            "token_number": token_number,
+            "department": department,
+            "specialist": selected_specialist,
+            "appointment_time": appointment_slot
+        }
+
         st.success("Appointment booked successfully!")
 
-        st.write("**Department:**", department)
-        st.write("**Specialist:**", selected_specialist)
-        st.write("**Appointment Time:**", appointment_slot)
+    # Display saved appointment confirmation
+    if "booking" in st.session_state:
+
+        booking = st.session_state["booking"]
+
+        st.subheader("🎟️ Appointment Confirmation")
+        st.title(booking["token_number"])
+
+        st.write("**Department:**", booking["department"])
+        st.write("**Specialist:**", booking["specialist"])
+        st.write("**Appointment Time:**", booking["appointment_time"])
+        st.write("**Token Number:**", booking["token_number"])
 
 else:
 
@@ -385,7 +422,8 @@ else:
         "because no specialist is available."
     )
 
-# 12. Patient Consultation Slip
+
+# 13. Patient Consultation Slip
 
 st.divider()
 
@@ -393,9 +431,21 @@ st.header("📄 Patient Consultation Slip")
 
 if st.button("Generate Consultation Slip"):
 
-    if "patient" in st.session_state:
+    if "patient" not in st.session_state:
+        st.warning("Please register a patient first.")
+
+    elif "booking" not in st.session_state:
+        st.warning("Please book an appointment first.")
+
+    else:
 
         patient = st.session_state["patient"]
+        booking = st.session_state["booking"]
+
+        reviewing_clinician = st.session_state.get(
+            "reviewing_clinician",
+            "Not recorded"
+        )
 
         if patient["language"] == "Hindi":
 
@@ -406,6 +456,7 @@ if st.button("Generate Consultation Slip"):
 
 मरीज की जानकारी
 
+मरीज का नाम: {patient['patient_name']}
 आयु: {patient['age']}
 भाषा: हिंदी
 
@@ -422,11 +473,12 @@ if st.button("Generate Consultation Slip"):
 
 अपॉइंटमेंट की जानकारी
 
-विभाग: {department}
-विशेषज्ञ: {selected_specialist}
-अपॉइंटमेंट का समय: {appointment_slot}
+टोकन नंबर: {booking['token_number']}
+विभाग: {booking['department']}
+विशेषज्ञ: {booking['specialist']}
+अपॉइंटमेंट का समय: {booking['appointment_time']}
 
-समीक्षा करने वाले डॉक्टर: {clinician_name}
+समीक्षा करने वाले डॉक्टर: {reviewing_clinician}
 
 ====================================
 केवल प्रदर्शन के उद्देश्य से।
@@ -443,6 +495,7 @@ if st.button("Generate Consultation Slip"):
 
 PATIENT INFORMATION
 
+Patient Name: {patient['patient_name']}
 Age: {patient['age']}
 Language: English
 
@@ -459,11 +512,12 @@ Temperature: {patient['temperature']} °C
 
 APPOINTMENT DETAILS
 
-Department: {department}
-Specialist: {selected_specialist}
-Appointment Time: {appointment_slot}
+Token Number: {booking['token_number']}
+Department: {booking['department']}
+Specialist: {booking['specialist']}
+Appointment Time: {booking['appointment_time']}
 
-Reviewing Clinician: {clinician_name}
+Reviewing Clinician: {reviewing_clinician}
 
 ====================================
 For demonstration purposes only.
@@ -480,10 +534,8 @@ Requires human review.
             mime="text/plain"
         )
 
-    else:
-        st.warning("Please register a patient first.")
 
-# 13. Clear Demo Session
+# 14. Clear Demo Session
 
 st.divider()
 
@@ -498,7 +550,65 @@ if st.button("Clear Demo Session"):
     st.session_state.clear()
     st.rerun()
 
-# 14. Footer
+
+# 15. Patient Instructions
+
+st.divider()
+
+st.header("📢 Patient Instructions")
+
+if "booking" in st.session_state and "patient" in st.session_state:
+
+    patient = st.session_state["patient"]
+    booking = st.session_state["booking"]
+
+    if patient.get("language") == "Hindi":
+
+        st.subheader("मरीज के लिए निर्देश")
+
+        st.info(f"""
+        मरीज का नाम: {patient['patient_name']}
+
+        आपका अपॉइंटमेंट बुक हो गया है।
+
+        टोकन नंबर: {booking["token_number"]}
+
+        विभाग: {booking["department"]}
+
+        डॉक्टर: {booking["specialist"]}
+
+        समय: {booking["appointment_time"]}
+
+        कृपया निर्धारित समय पर संबंधित काउंटर पर जाएं।
+        """)
+
+    else:
+
+        st.subheader("Instructions for Patient")
+
+        st.info(f"""
+        Patient Name: {patient['patient_name']}
+
+        Your appointment has been booked successfully.
+
+        Token Number: {booking["token_number"]}
+
+        Department: {booking["department"]}
+
+        Doctor: {booking["specialist"]}
+
+        Time: {booking["appointment_time"]}
+
+        Please visit the designated counter at your appointment time.
+        """)
+
+else:
+
+    st.info("Register a patient and book an appointment to view instructions.")
+
+
+# 16. Footer
+
 st.divider()
 
 st.caption("Ziro FDE Round 3 | OPD Triage AI Agent")
