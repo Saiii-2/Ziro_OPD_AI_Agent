@@ -2,11 +2,9 @@
 
 ## Project Overview
 
-The Ziro OPD Triage and Specialist Allocation Agent is a Python-based clinic workflow demonstration built using Streamlit and Google Gemini API.
+The Ziro OPD Triage and Specialist Allocation Agent is a Python-based demonstration application designed to simplify patient registration, patient information extraction, clinician-approved department selection, specialist availability checking, appointment booking, and consultation slip generation.
 
-It helps organize fictional patient registration information, extract structured details using AI, support clinician-approved department selection, display mock specialist availability, and generate consultation slips.
-
-**Important:** This is a demonstration project. It does not diagnose diseases, make medical decisions, or perform autonomous clinical triage.
+The application uses Google Gemini to extract and organize information from fictional patient registration records. All department selection and appointment allocation are controlled by the clinic staff in this demonstration.
 
 ## Technologies Used
 
@@ -14,21 +12,48 @@ It helps organize fictional patient registration information, extract structured
 - Streamlit
 - Google Gemini API
 - Google GenAI SDK
-- Pandas
 - Python-dotenv
+- JSON
 
-## Key Features
+## Features
 
-1. Patient registration using a Streamlit form.
-2. AI-powered structured patient information extraction.
-3. Mock specialist directory.
-4. Clinician-approved department selection.
-5. Specialist availability matching.
-6. Demonstration appointment slot booking.
-7. Consultation slip generation.
-8. English and Hindi consultation slips.
-9. Downloadable consultation slips.
-10. Clear demo session functionality.
+1. **Patient Registration**
+   - Collects patient name, age, preferred language, reported symptoms, duration, and recorded vital information.
+   
+2. **AI-Based Information Extraction**
+   - Uses Google Gemini to extract and organize reported patient information.
+   - Generates a neutral summary for clinician review.
+   - Identifies potentially missing information.
+   
+3. **Human Review**
+   - Requires clinic staff to review the information.
+   - Department selection remains under human control.
+   
+4. **Specialist Directory**
+   - Displays a mock specialist directory.
+   - Shows specialist departments and availability.
+   
+5. **Specialist Availability Matching**
+   - Displays available specialists for the department selected by clinic staff.
+   
+6. **Appointment Booking**
+   - Allows staff to select an available specialist and appointment slot.
+   - Generates a demonstration OPD token number.
+   
+7. **Bilingual Consultation Slip**
+   - Generates consultation slips in English and Hindi.
+   - Includes patient and appointment information.
+   - Provides a downloadable text file.
+   
+8. **Patient Instructions**
+   - Displays basic appointment instructions in English or Hindi according to the selected language.
+   
+9. **Input Validation**
+   - Checks required information such as patient name, symptoms, and blood pressure.
+   - Prevents registration when required information is missing.
+   
+10. **Clear Demo Session**
+    - Clears the current demonstration session and resets its token counter.
 
 ## Project Structure
 
@@ -40,19 +65,17 @@ Ziro_OPD_AI_Agent/
 ├── requirements.txt
 ├── README.md
 ├── .gitignore
-├── .env
-│
-├── data/
-├── modules/
-└── venv/
+└── .env
 ```
+
+**Note:** The `.env` file contains the private Gemini API key and must not be uploaded to GitHub.
 
 ## Installation and Setup
 
 ### 1. Clone the repository
 
 ```bash
-git clone YOUR_GITHUB_REPOSITORY_URL
+git clone https://github.com/Saiii-2/Ziro_OPD_AI_Agent.git
 ```
 
 ### 2. Open the project folder
@@ -61,58 +84,85 @@ git clone YOUR_GITHUB_REPOSITORY_URL
 cd Ziro_OPD_AI_Agent
 ```
 
-### 3. Create a virtual environment
-
-```bash
-python -m venv venv
-```
-
-### 4. Activate the environment
-
-Windows PowerShell:
-
-```powershell
-.\venv\Scripts\Activate.ps1
-```
-
-### 5. Install dependencies
+### 3. Install dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### 6. Configure the Gemini API key
+### 4. Configure the Gemini API key
 
-Create a `.env` file in the project directory:
+Create a `.env` file in the project directory.
+
+Add:
 
 ```env
-GEMINI_API_KEY=your_api_key_here
+GEMINI_API_KEY=your_gemini_api_key
 ```
 
-Never upload your API key to GitHub.
+Replace the placeholder with your own API key. Never share or commit this file.
 
-### 7. Run the application
+### 5. Run the application
 
 ```bash
 python -m streamlit run app.py
 ```
 
-## AI Model
+The application will open in your browser.
 
-The project uses Google's Gemini API with the `gemini-3.1-flash-lite` model for structured information extraction.
+## Testing
+
+The application was tested using fictional patient information.
+
+### Successful workflow test
+
+- Registered a fictional patient.
+- Verified that patient information was displayed.
+- Tested Gemini information extraction.
+- Selected a department with clinician confirmation.
+- Checked specialist availability.
+- Selected a specialist and appointment slot.
+- Generated an OPD token number.
+- Generated and downloaded the consultation slip.
+- Verified English and Hindi patient instructions.
+
+### Safe failure tests
+
+**Test 1: Missing patient name**
+
+Expected result: The application displays a validation message asking for the patient name and does not register the patient.
+
+**Test 2: Missing symptoms**
+
+Expected result: The application displays a validation message asking for symptoms and does not register the patient.
+
+Both validation tests passed.
 
 ## Safety and Limitations
 
-- Use fictional patient information for demonstrations.
-- AI-generated summaries require human review.
-- Department selection requires clinician confirmation.
-- Specialist availability and appointment slots are mock data.
-- The application does not provide diagnoses or treatment recommendations.
+- This is a demonstration application, not a production hospital management system.
+- Only fictional patient information should be used for demonstration.
+- Gemini is used for information extraction and organization only.
+- The application does not diagnose diseases, recommend treatment, or independently determine medical urgency.
+- Department selection and appointment decisions require human staff review.
+- The specialist directory and appointment slots are mock data.
+- Token numbers are maintained in the Streamlit session and are not persistent across cleared sessions or application restarts.
+- The application does not connect to a real hospital database or booking system.
+
+## Future Improvements
+
+- Integrate a persistent database such as SQLite.
+- Add a real clinic-approved specialist roster.
+- Implement persistent appointment and token management.
+- Deploy the application using Streamlit Community Cloud.
+- Improve the consultation slip with PDF generation.
+
+## GitHub Repository
+
+https://github.com/Saiii-2/Ziro_OPD_AI_Agent
 
 ## Project Purpose
 
-This project demonstrates how Generative AI can support administrative workflows in an outpatient department through structured information extraction, clinician-reviewed workflows, and multilingual document generation.
+This project demonstrates how Python, Streamlit, and Generative AI can support administrative workflows through patient information extraction, human-reviewed specialist selection, appointment management, and bilingual document generation.
 
-## Author
-
-Developed as part of the Ziro FDE Round 3 assignment.
+**Developed for the Ziro FDE Round 3 assignment.**
